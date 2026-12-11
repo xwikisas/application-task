@@ -561,6 +561,10 @@ class TaskManagerIT
         for (int i = 0; i < ids.size(); i++) {
             assertEquals(expectedResults.get(i), taskAdminPage.countSectionElements(ids.get(i)));
         }
+
+        // Release the lock taken on the configuration page, which would otherwise keep the next tests from displaying
+        // the Task Manager administration section.
+        testUtils.gotoPage(new LocalDocumentReference("TaskManager", "Administration"), "cancel");
     }
 
     @Test
