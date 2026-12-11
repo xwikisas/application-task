@@ -93,7 +93,7 @@ public class TaskManagerInlinePage extends InlinePage
 
     /**
      * @return the values of the projects that can be selected for the task entry
-     * @since 3.12.0
+     * @since 3.13.0
      */
     public List<String> getProjects()
     {

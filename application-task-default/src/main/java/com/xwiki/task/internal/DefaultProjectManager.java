@@ -58,7 +58,7 @@ import com.xwiki.task.TaskException;
  * {@code TaskManager.ProjectClass} objects.
  *
  * @version $Id$
- * @since 3.12.0
+ * @since 3.13.0
  */
 @Component
 @Singleton

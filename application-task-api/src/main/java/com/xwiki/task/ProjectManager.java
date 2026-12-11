@@ -35,7 +35,7 @@ import org.xwiki.stability.Unstable;
  * </ul>
  *
  * @version $Id$
- * @since 3.12.0
+ * @since 3.13.0
  */
 @Role
 @Unstable

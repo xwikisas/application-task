@@ -47,7 +47,7 @@ import com.xwiki.task.model.Task;
  * existing tasks can still be saved after the restrictions of their project are changed.
  *
  * @version $Id$
- * @since 3.12.0
+ * @since 3.13.0
  */
 @Component
 @Singleton

@@ -214,7 +214,7 @@ public class TaskScriptService implements ScriptService
     /**
      * @param taskReference the reference of the task document
      * @return the names of the projects that the current user can assign to the given task
-     * @since 3.12.0
+     * @since 3.13.0
      */
     public Set<String> getAllowedProjects(DocumentReference taskReference)
     {
@@ -231,7 +231,7 @@ public class TaskScriptService implements ScriptService
      * @param project the name of the project
      * @return the number of tasks that have the given project but are located outside its spaces
      * @see ProjectManager#countTasksOutsideSpaces(String)
-     * @since 3.12.0
+     * @since 3.13.0
      */
     public long countTasksOutsideSpaces(String project)
     {
