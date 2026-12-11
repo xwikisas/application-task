@@ -25,7 +25,7 @@
   <parent>
     <groupId>com.xwiki.task</groupId>
     <artifactId>application-task</artifactId>
-    <version>3.12.1-rc-issue353-1-SNAPSHOT</version>
+    <version>3.13.0-rc-issue353-1-SNAPSHOT</version>
   </parent>
   <artifactId>application-task-ui</artifactId>
   <name>Task Manager Application - UI</name>
@@ -38,11 +38,13 @@
     <!-- The list of documents that have an implicit unlimited free license. The users can view these documents without
       buying a license or getting a trial license, but they cannot edit or delete them. -->
     <xwiki.extension.licensing.publicDocuments>
-      TaskManager.WebHome,
-      TaskManager.CKEditorPlugin.PluginEnabler,
-      TaskManager.CKEditorPlugin.Plugin
+      TaskManager.WebHome
     </xwiki.extension.licensing.publicDocuments>
+    <!-- TaskManager.HomeContent holds the content of the home page. It is excluded so that it can be edited, the
+      licensing denying edit on all the licensed documents. Its rights restrict the edit to the administrators.
+      Every excluded document must restrict its edit the same way. -->
     <xwiki.extension.licensing.excludedDocuments>
+      TaskManager.HomeContent,
       TaskManager.Administration,
       TaskManager.WebPreferences,
       TaskManager.ToDo,
@@ -177,6 +179,9 @@
         <configuration>
           <visibleTechnicalPages>
             <visibleTechnicalPage>.*/TaskManager/WebHome\.xml</visibleTechnicalPage>
+            <!-- Visible so that the Information pane of the home page links to it (it lists only the visible included
+              pages), the home page having no other link to edit its content. -->
+            <visibleTechnicalPage>.*/TaskManager/HomeContent\.xml</visibleTechnicalPage>
           </visibleTechnicalPages>
         </configuration>
       </plugin>

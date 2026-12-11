@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.apache.commons.httpclient.UsernamePasswordCredentials;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
@@ -49,6 +50,7 @@ import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.docker.junit5.WikisSource;
 import org.xwiki.test.ui.TestUtils;
+import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.ui.po.CopyOrRenameOrDeleteStatusPage;
 import org.xwiki.test.ui.po.CopyPage;
 import org.xwiki.test.ui.po.CreatePagePage;
@@ -188,7 +190,7 @@ class TaskManagerIT
     @ParameterizedTest
     @WikisSource()
     @Order(30)
-    void taskManagerHomePage(WikiReference wiki, TestUtils setup)
+    void taskManagerHomePage(WikiReference wiki, TestUtils setup) throws Exception
     {
         setup.setCurrentWiki(wiki.getName());
         TaskManagerHomePage taskManagerHomePage = TaskManagerHomePage.gotoPage();
@@ -198,6 +200,22 @@ class TaskManagerIT
         assertEquals("Done", tableLayout.getCell("Status", 1).getText());
         assertEquals("Do this as well", tableLayout.getCell("Task", 2).getText());
         assertEquals("In Progress", tableLayout.getCell("Status", 2).getText());
+        // The Information pane links to the included TaskManager.HomeContent page, which can't be reached otherwise.
+        assertEquals(List.of("Task Manager Home Content"), taskManagerHomePage.getIncludedPages());
+
+        // The home page displays the content of TaskManager.HomeContent, which the administrators can edit.
+        DocumentReference homeContentRef = new DocumentReference(wiki.getName(), "TaskManager", "HomeContent");
+        Page homeContent = setup.rest().get(homeContentRef);
+        String defaultContent = homeContent.getContent();
+        try {
+            homeContent.setContent("Customized home page");
+            setup.rest().save(homeContent);
+            taskManagerHomePage = TaskManagerHomePage.gotoPage();
+            assertEquals("Customized home page", taskManagerHomePage.getContent());
+        } finally {
+            homeContent.setContent(defaultContent);
+            setup.rest().save(homeContent);
+        }
     }
 
     @ParameterizedTest
@@ -400,6 +418,24 @@ class TaskManagerIT
         TaskManagerViewPage objPage = new TaskManagerViewPage();
         assertEquals("Copy", objPage.getOwner());
         setup.deletePage(testRef);
+    }
+
+    @Test
+    @Order(64)
+    void configurationPagesAreEditedByAdministratorsOnly(TestUtils setup) throws Exception
+    {
+        UsernamePasswordCredentials adminCredentials =
+            setup.setDefaultCredentials(new UsernamePasswordCredentials(SIMPLE_USER_NAME, SIMPLE_USER_PASSWORD));
+        try {
+            for (String pageName : List.of("Administration", "TaskReferenceRelativizerJob", "HomeContent")) {
+                Page page = setup.rest().get(new DocumentReference("xwiki", "TaskManager", pageName));
+                page.setTitle("Changed by a simple user");
+                // The save is refused.
+                setup.rest().save(page, 401);
+            }
+        } finally {
+            setup.setDefaultCredentials(adminCredentials);
+        }
     }
 
     @ParameterizedTest

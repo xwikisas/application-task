@@ -21,6 +21,7 @@ package com.xwiki.task.internal;
 
 import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 import javax.inject.Named;
@@ -47,6 +48,8 @@ import com.xwiki.task.model.Task;
  * <li>the completion date is set when the task becomes {@code Done} and cleared when it stops being {@code Done};</li>
  * <li>the start date is set, if missing, when the task is moved to {@code InProgress}.</li>
  * </ul>
+ * Task templates are not synchronized, but their creation, start and completion dates are cleared, since every task
+ * created from a template would get them.
  * A property explicitly changed in the same save is never overwritten. The task document is modified before being
  * saved, so no additional save is needed.
  *
@@ -62,6 +65,9 @@ public class TaskStatusSyncListener extends AbstractTaskEventListener
      * The name of the listener.
      */
     public static final String NAME = "com.xwiki.task.internal.TaskStatusSyncListener";
+
+    private static final List<String> TEMPLATE_CLEARED_DATES =
+        List.of(Task.CREATE_DATE, Task.START_DATE, Task.COMPLETE_DATE);
 
     private static final String STATUS_TODO = "ToDo";
 
@@ -79,7 +85,11 @@ public class TaskStatusSyncListener extends AbstractTaskEventListener
     protected void processEvent(XWikiDocument document, XWikiContext context, Event event, boolean inFoldEvent)
     {
         BaseObject taskObj = document.getXObject(TASK_CLASS_REFERENCE);
-        if (taskObj == null || isTemplate(document)) {
+        if (taskObj == null) {
+            return;
+        }
+        if (isTemplate(document)) {
+            clearTemplateDates(taskObj);
             return;
         }
 
@@ -107,6 +117,20 @@ public class TaskStatusSyncListener extends AbstractTaskEventListener
             // Only on an actual transition, so that tasks created as in progress don't get a start date.
             if (originalTaskObj != null) {
                 syncStartDate(taskObj, originalTaskObj, status);
+            }
+        }
+    }
+
+    /**
+     * The tasks created from a template get a copy of its object, so the dates of the template would become the dates
+     * of every task created from it. The edit form used to set them: it displays an empty creation date as the current
+     * date, and fills the start and completion dates when the status changes.
+     */
+    private void clearTemplateDates(BaseObject taskObj)
+    {
+        for (String property : TEMPLATE_CLEARED_DATES) {
+            if (taskObj.getDateValue(property) != null) {
+                taskObj.setDateValue(property, null);
             }
         }
     }

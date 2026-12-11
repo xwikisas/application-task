@@ -42,6 +42,7 @@ import org.xwiki.contrib.application.task.test.po.DateMacroAdminPage;
 import org.xwiki.contrib.application.task.test.po.DateMacroModal;
 import org.xwiki.contrib.application.task.test.po.DateMacroPage;
 import org.xwiki.contrib.application.task.test.po.KanbanBoardMacro;
+import org.xwiki.contrib.application.task.test.po.KanbanBoardMacroModal;
 import org.xwiki.contrib.application.task.test.po.KanbanBoardMacroPage;
 import org.xwiki.contrib.application.task.test.po.KanbanCard;
 import org.xwiki.contrib.application.task.test.po.KanbanColumn;
@@ -56,9 +57,11 @@ import org.xwiki.contrib.application.task.test.po.TaskManagerInlinePage;
 import org.xwiki.contrib.application.task.test.po.TaskManagerViewPage;
 import org.xwiki.contrib.application.task.test.po.TaskPickerElement;
 import org.xwiki.contrib.application.task.test.po.TaskReportMacro;
+import org.xwiki.contrib.application.task.test.po.TaskReportMacroModal;
 import org.xwiki.contrib.application.task.test.po.TaskboxMacroModal;
 import org.xwiki.contrib.application.task.test.po.TasksMacroModal;
 import org.xwiki.contrib.application.task.test.po.ViewPageWithTasks;
+import org.xwiki.livedata.test.po.TableLayoutElement;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.model.reference.WikiReference;
@@ -95,6 +98,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
     "xwikiCfgPlugins=com.xpn.xwiki.plugin.tag.TagPlugin" }, resolveExtraJARs = true)
 public class TaskMacrosIT
 {
+    private static final String TASK_CLASS = "TaskManager.TaskManagerClass";
+
+    private static final String TASK_CONFIGURATION_CLASS = "TaskManager.TaskManagerConfigurationClass";
+
+    private static final LocalDocumentReference TASK_ADMINISTRATION =
+        new LocalDocumentReference("TaskManager", "Administration");
+
+    private static final String DISPLAYED_TASK_TYPE = "displayedTaskType";
+
+    private static final String STANDALONE_TASK = "StandaloneTaskWithoutOwner";
+
+    private final LocalDocumentReference standaloneTaskWithoutOwner =
+        new LocalDocumentReference("Main", STANDALONE_TASK);
+
+    private final LocalDocumentReference pageWithTaskTypeParameter =
+        new LocalDocumentReference("Main", "PageWithTaskTypeParameter");
+
     private final LocalDocumentReference pageWithTaskReportWithParameters =
         new LocalDocumentReference("Main", "TaskReportParametersTest");
 
@@ -125,6 +145,9 @@ public class TaskMacrosIT
     private final LocalDocumentReference pageWithKanbanMacroLimit =
         new LocalDocumentReference("Main", "PageWithKanbanMacroLimit");
 
+    private final LocalDocumentReference pageWithKanbanColumnColors =
+        new LocalDocumentReference("Main", "PageWithKanbanColumnColors");
+
     private final LocalDocumentReference pageWithDateMacro = new LocalDocumentReference("Main", "PageWithDateMacro");
 
     private final LocalDocumentReference pageWithOldStorageFormat =
@@ -153,6 +176,9 @@ public class TaskMacrosIT
     private final LocalDocumentReference pickerCardTask1 = new LocalDocumentReference("Main", "PickerCardTask1");
 
     private final LocalDocumentReference pickerCardTask2 = new LocalDocumentReference("Main", "PickerCardTask2");
+
+    private final LocalDocumentReference pageWithTaskReportColumns =
+        new LocalDocumentReference("Main", "PageWithTaskReportColumns");
 
     @BeforeAll
     void setup(TestUtils setup)
@@ -224,6 +250,20 @@ public class TaskMacrosIT
         // Checks the "pages" parameter, pages="TaskManager.WebHome".
         TaskReportMacro reportMacro5 = new TaskReportMacro("reportid5");
         assertEquals("TaskFromTemplate2001/01/01 01:01", reportMacro5.getTask(0).getContent());
+
+        // Checks the default columns, which must stay the same when new columns become available.
+        assertEquals(List.of("Task", "Deadline", "Assignee", "Location"), reportMacro5.getColumnNames());
+
+        // Checks the "nameDisplay" parameter, nameDisplay="link", together with the project, severity and actions
+        // columns and an empty "sortBy" parameter.
+        TaskReportMacro reportMacro6 = new TaskReportMacro("reportid6");
+        TableLayoutElement reportTable6 = reportMacro6.getTableLayout();
+        assertEquals(List.of("Task", "Project", "Priority", "Actions"), reportMacro6.getColumnNames());
+        reportTable6.assertCellWithLink("Task", "TaskFromTemplate",
+            setup.getURL(new DocumentReference(wiki.getName(), "TaskManager", "TaskFromTemplate")));
+        reportTable6.assertRow("Project", "Other");
+        reportTable6.assertRow("Priority", "Low");
+        assertTrue(reportMacro6.getTasks().isEmpty());
     }
 
     @Test
@@ -237,6 +277,61 @@ public class TaskMacrosIT
         // Checks the "reporters" parameter, reporters="XWiki.Admin".
         TaskReportMacro reportMacro3 = new TaskReportMacro("reportid3");
         assertEquals("Complete this @Admin as late as 2023/01/01 12:00", reportMacro3.getTask(0).getContent());
+    }
+
+    @Test
+    @Order(16)
+    void taskTypeFilter(TestUtils setup)
+    {
+        // Older standalone task objects lack the owner property, so create one without it.
+        setup.createPage(standaloneTaskWithoutOwner, "", STANDALONE_TASK);
+        setup.addObject(standaloneTaskWithoutOwner, TASK_CLASS, "name", STANDALONE_TASK, "status",
+            Task.STATUS_IN_PROGRESS);
+        try {
+            // The task report goes through the live table results (HQL) and the kanban board through XWQL.
+            setup.createPage(pageWithTaskTypeParameter,
+                "{{task-report taskType=\"standalone\" columns=\"name\" limit=\"50\" id=\"standaloneReport\"/}}\n\n"
+                    + "{{task-report taskType=\"inline\" columns=\"name\" limit=\"50\" id=\"inlineReport\"/}}\n\n"
+                    + "{{task-report columns=\"name\" limit=\"50\" id=\"allReport\"/}}\n\n"
+                    + "{{kanbanboard taskType=\"inline\"/}}");
+            new ViewPageWithTasks().waitUntilPageIsReady();
+
+            List<String> standaloneTasks = getReportedTasks("standaloneReport");
+            assertTrue(standaloneTasks.contains(STANDALONE_TASK));
+            assertTrue(standaloneTasks.stream().anyMatch(task -> task.startsWith("TaskFromTemplate")));
+            assertFalse(standaloneTasks.contains("tag1"));
+
+            List<String> inlineTasks = getReportedTasks("inlineReport");
+            assertTrue(inlineTasks.contains("tag1"));
+            assertFalse(inlineTasks.contains(STANDALONE_TASK));
+            assertFalse(inlineTasks.stream().anyMatch(task -> task.startsWith("TaskFromTemplate")));
+
+            List<String> allTasks = getReportedTasks("allReport");
+            assertTrue(allTasks.contains(STANDALONE_TASK));
+            assertTrue(allTasks.contains("tag1"));
+
+            List<String> inlineCards = getKanbanCards();
+            assertTrue(inlineCards.contains("tag1"));
+            assertFalse(inlineCards.contains(STANDALONE_TASK));
+
+            // Without the parameter, the macros fall back on the type set in the administration.
+            setup.updateObject(TASK_ADMINISTRATION, TASK_CONFIGURATION_CLASS, 0, DISPLAYED_TASK_TYPE, "standalone");
+            setup.createPage(pageWithTaskTypeParameter,
+                "{{task-report columns=\"name\" limit=\"50\" id=\"configuredReport\"/}}\n\n{{kanbanboard/}}");
+            new ViewPageWithTasks().waitUntilPageIsReady();
+
+            List<String> configuredTasks = getReportedTasks("configuredReport");
+            assertTrue(configuredTasks.contains(STANDALONE_TASK));
+            assertFalse(configuredTasks.contains("tag1"));
+
+            List<String> configuredCards = getKanbanCards();
+            assertTrue(configuredCards.contains(STANDALONE_TASK));
+            assertFalse(configuredCards.contains("tag1"));
+        } finally {
+            setup.updateObject(TASK_ADMINISTRATION, TASK_CONFIGURATION_CLASS, 0, DISPLAYED_TASK_TYPE, "all");
+            setup.deletePage(pageWithTaskTypeParameter);
+            setup.deletePage(standaloneTaskWithoutOwner);
+        }
     }
 
     @ParameterizedTest
@@ -539,6 +634,61 @@ public class TaskMacrosIT
     }
 
     @Test
+    @Order(76)
+    void kanbanMacroColumnColorsPicker(TestUtils setup)
+    {
+        WYSIWYGEditPage editPage = setup.createPage(pageWithKanbanColumnColors,
+            "{{kanbanboard columns=\"Done,ToDo\" colors=\"#3e6970,red\"/}}\n\n ").editWYSIWYG();
+        KanbanBoardMacroModal macroEditModal = openKanbanBoardMacroModal(new CKEditor("content").waitToLoad());
+
+        // The colors are picked in the list of columns, which keeps the order from the macro call.
+        assertFalse(macroEditModal.isColorsParameterDisplayed());
+        assertEquals(List.of("Done", "ToDo"), macroEditModal.getColumns());
+        assertEquals("#3e6970", macroEditModal.getColumnColor("Done"));
+        // The named colors are displayed with the values used by the Kanban board.
+        assertEquals("#ee4433", macroEditModal.getColumnColor("ToDo"));
+
+        // Only the statuses that are not displayed yet can be added.
+        assertEquals(List.of("InProgress"), macroEditModal.searchColumns("prog"));
+        assertEquals(List.of(), macroEditModal.searchColumns("done"));
+
+        // An added column gets the first Kanban color that is not used yet.
+        macroEditModal.addColumn("InProgress");
+        assertEquals(List.of("Done", "ToDo", "InProgress"), macroEditModal.getColumns());
+        assertEquals("#88cc44", macroEditModal.getColumnColor("InProgress"));
+
+        macroEditModal.moveColumnUp("InProgress");
+        assertEquals(List.of("Done", "InProgress", "ToDo"), macroEditModal.getColumns());
+
+        // A column added back gets its previous color.
+        macroEditModal.removeColumn("ToDo");
+        assertEquals(List.of("Done", "InProgress"), macroEditModal.getColumns());
+        macroEditModal.addColumn("ToDo");
+        assertEquals("#ee4433", macroEditModal.getColumnColor("ToDo"));
+
+        macroEditModal.moveColumnDown("Done");
+        assertEquals(List.of("InProgress", "Done", "ToDo"), macroEditModal.getColumns());
+
+        macroEditModal.setColumnColor("Done", "#123456");
+        macroEditModal.clickSubmit();
+        editPage.clickSaveAndView();
+
+        // The colors follow their columns.
+        KanbanBoardMacro board = new KanbanBoardMacroPage().getKanbanMacro();
+        KanbanColumn inProgress = board.getColumn(0);
+        assertEquals("InProgress", inProgress.getType());
+        assertEquals("#88cc44", Color.fromString(inProgress.getHeaderColor()).asHex());
+        KanbanColumn done = board.getColumn(1);
+        assertEquals("Done", done.getType());
+        assertEquals("#123456", Color.fromString(done.getHeaderColor()).asHex());
+        KanbanColumn todo = board.getColumn(2);
+        assertEquals("ToDo", todo.getType());
+        assertEquals("#ee4433", Color.fromString(todo.getHeaderColor()).asHex());
+
+        setup.deletePage(pageWithKanbanColumnColors);
+    }
+
+    @Test
     @Order(77)
     void taskMacroReferenceParameter(TestUtils setup)
     {
@@ -577,7 +727,7 @@ public class TaskMacrosIT
 
     @Test
     @Order(80)
-    void taskboxMacroIdParameter(TestUtils setup)
+    void taskboxMacroIdParameter(TestUtils setup) throws Exception
     {
         WYSIWYGEditPage editPage =
             setup.createPage(pageTaskboxModal, "{{checkbox}}Checkbox without id{{/checkbox}}\n\n ").editWYSIWYG();
@@ -591,10 +741,16 @@ public class TaskMacrosIT
         // The id is generated again, and differently, the next time the macro editor is opened.
         macroEditModal = openTaskboxMacroModal(editor);
         String secondId = macroEditModal.getId();
-        macroEditModal.clickCancel();
         assertNotEquals(firstId, secondId);
 
-        editPage.clickCancel();
+        // The id can be regenerated from the macro editor, like the reference of the task macro.
+        macroEditModal.setMacroParameter("id", "customId");
+        String regeneratedId = macroEditModal.generateNewId();
+        assertTrue(regeneratedId.matches("\\d{5}"), "Unexpected generated id: " + regeneratedId);
+        macroEditModal.clickSubmit();
+        editPage.clickSaveAndView();
+        assertEquals("{{checkbox id=\"" + regeneratedId + "\"}}\nCheckbox without id\n{{/checkbox}}",
+            setup.rest().<Page>get(pageTaskboxModal).getContent().trim());
     }
 
     @Test
@@ -676,6 +832,12 @@ public class TaskMacrosIT
         TasksMacroModal macroEditModal = openTasksMacroModal(editor);
         TaskPickerElement taskPicker = macroEditModal.getTaskPicker();
         assertEquals(List.of(firstTask), taskPicker.getSelectedTasks());
+        assertEquals(List.of("#" + firstTask + " Picker task one"), taskPicker.getSelectedTaskLabels());
+
+        // The tasks picker is displayed again when the macro editor is reopened in the same editing session.
+        macroEditModal.clickCancel();
+        macroEditModal = openTasksMacroModal(editor);
+        taskPicker = macroEditModal.getTaskPicker();
         assertEquals(List.of("#" + firstTask + " Picker task one"), taskPicker.getSelectedTaskLabels());
 
         // More tasks can be selected, searching them either by title or by number.
@@ -817,6 +979,118 @@ public class TaskMacrosIT
         assertEquals("", adminPage2.getStorageDateFormat());
     }
 
+    @Test
+    @Order(87)
+    void createTasksFromTheKeyboard(TestUtils setup) throws Exception
+    {
+        String placeholder = "Type your task here.";
+        setup.createPage(pageWithQuickActions, "").editWYSIWYG();
+        CKEditor editor = new CKEditor("content").waitToLoad();
+        RichTextAreaElement textArea = editor.getRichTextArea();
+        runQuickAction(textArea, "/task", "Task", placeholder);
+        // The placeholder of the inserted task is selected, so typing replaces it.
+        textArea.sendKeys("First task");
+        textArea.waitUntilTextContains("First task");
+        assertFalse(textArea.getText().contains(placeholder), textArea.getText());
+
+        // Enter adds a new task after the current one.
+        textArea.sendKeys(Keys.ENTER);
+        textArea.waitUntilTextContains(placeholder);
+        textArea.sendKeys("Second task");
+        // Tab nests the task in the previous one.
+        textArea.sendKeys(Keys.TAB);
+        // Enter adds a new task next to the nested one.
+        textArea.sendKeys(Keys.ENTER);
+        textArea.waitUntilTextContains(placeholder);
+        // Enter on an empty nested task moves it out of its parent, and Enter on an empty top level task removes it.
+        textArea.sendKeys(Keys.ENTER, Keys.ENTER, "After the tasks");
+        new WYSIWYGEditPage().clickSaveAndView();
+
+        String content = setup.rest().<Page>get(pageWithQuickActions).getContent().trim();
+        assertEquals(2, content.split("\\{\\{task ", -1).length - 1, content);
+        assertTrue(content.matches("(?s)\\{\\{task [^}]*}}\\s*First task\\s*\\{\\{task [^}]*}}\\s*Second task\\s*"
+            + "\\{\\{/task}}\\s*\\{\\{/task}}\\s*After the tasks"), content);
+        // Both tasks are created, the nested one included.
+        assertEquals(2, new ViewPageWithTasks().getTasks().size());
+
+        setup.deletePage(pageWithQuickActions);
+    }
+
+    @Test
+    @Order(88)
+    void createCheckboxesFromTheKeyboard(TestUtils setup) throws Exception
+    {
+        String placeholder = "Type your task here.";
+        setup.createPage(pageWithQuickActions, "").editWYSIWYG();
+        CKEditor editor = new CKEditor("content").waitToLoad();
+        RichTextAreaElement textArea = editor.getRichTextArea();
+        runQuickAction(textArea, "/checkbox", "Checkbox", placeholder);
+        textArea.sendKeys("First checkbox");
+        textArea.waitUntilTextContains("First checkbox");
+        assertFalse(textArea.getText().contains(placeholder), textArea.getText());
+
+        // Enter adds a new checkbox after the current one, and Tab nests it in the previous one.
+        textArea.sendKeys(Keys.ENTER);
+        textArea.waitUntilTextContains(placeholder);
+        textArea.sendKeys("Second checkbox", Keys.TAB);
+        // Leave the list: the first Enter adds an empty checkbox, the next ones move it out and then remove it.
+        textArea.sendKeys(Keys.ENTER);
+        textArea.waitUntilTextContains(placeholder);
+        textArea.sendKeys(Keys.ENTER, Keys.ENTER, "After the checkboxes");
+        new WYSIWYGEditPage().clickSaveAndView();
+
+        String content = setup.rest().<Page>get(pageWithQuickActions).getContent().trim();
+        assertEquals(2, content.split("\\{\\{checkbox ", -1).length - 1, content);
+        assertTrue(content.matches("(?s)\\{\\{checkbox id=\"\\d{5}\"}}\\s*First checkbox\\s*"
+            + "\\{\\{checkbox id=\"\\d{5}\"}}\\s*Second checkbox\\s*\\{\\{/checkbox}}\\s*\\{\\{/checkbox}}\\s*"
+            + "After the checkboxes"), content);
+
+        setup.deletePage(pageWithQuickActions);
+    }
+
+    @Test
+    @Order(89)
+    void toggleCheckboxWithSpecialCharactersInId(TestUtils setup)
+    {
+        setup.createPage(pageWithCheckboxes,
+            "{{checkbox id=\"Is it done?/#1\"}}Checkbox toggled in view mode{{/checkbox}}");
+        ViewPageWithTasks viewPage = new ViewPageWithTasks();
+        assertFalse(viewPage.isTaskMacroCheckboxChecked(0));
+
+        // A checkbox can be toggled in view mode whatever the characters of its id.
+        viewPage.clickTaskMacroCheckbox(0);
+        setup.gotoPage(pageWithCheckboxes);
+        assertTrue(new ViewPageWithTasks().isTaskMacroCheckboxChecked(0));
+
+        setup.deletePage(pageWithCheckboxes);
+    }
+
+    @Test
+    @Order(90)
+    void taskReportColumnsPicker(TestUtils setup) throws Exception
+    {
+        WYSIWYGEditPage editPage = setup.createPage(pageWithTaskReportColumns,
+            "{{task-report id=\"columnsreport\" columns=\"name,status,number,owner\"/}}\n\n ").editWYSIWYG();
+        TaskReportMacroModal macroEditModal =
+            openMacroModal(new CKEditor("content").waitToLoad(), new TaskReportMacroModal());
+
+        // The columns picker keeps the order from the macro call, which is the order of the table columns.
+        assertEquals(List.of("name", "status", "number", "owner"), macroEditModal.getColumns());
+
+        // All the columns supported by the macro can be added, at the end.
+        macroEditModal.addColumn("Priority", "severity");
+        assertEquals(List.of("name", "status", "number", "owner", "severity"), macroEditModal.getColumns());
+        macroEditModal.clickSubmit();
+        editPage.clickSaveAndView();
+
+        assertTrue(setup.rest().<Page>get(pageWithTaskReportColumns).getContent()
+            .contains("columns=\"name,status,number,owner,severity\""));
+        assertEquals(List.of("Task", "Status", "Key", "Location", "Priority"),
+            new TaskReportMacro("columnsreport").getColumnNames());
+
+        setup.deletePage(pageWithTaskReportColumns);
+    }
+
     private String getMacroContent(String filename)
     {
         try (InputStream inputStream = getClass().getResourceAsStream("/taskMacros/" + filename)) {
@@ -925,6 +1199,15 @@ public class TaskMacrosIT
         return new TasksMacroModal().waitUntilReady();
     }
 
+    private KanbanBoardMacroModal openKanbanBoardMacroModal(CKEditor editor)
+    {
+        RichTextAreaElement textArea = editor.getRichTextArea(true);
+        textArea.sendKeys(Keys.HOME, Keys.LEFT);
+        textArea.waitUntilWidgetSelected();
+        textArea.sendKeys(Keys.ENTER);
+        return new KanbanBoardMacroModal().waitUntilReady();
+    }
+
     private TaskCardMacroModal openTaskCardMacroModal(CKEditor editor)
     {
         RichTextAreaElement textArea = editor.getRichTextArea(true);
@@ -932,6 +1215,18 @@ public class TaskMacrosIT
         textArea.waitUntilWidgetSelected();
         textArea.sendKeys(Keys.ENTER);
         return new TaskCardMacroModal().waitUntilReady();
+    }
+
+    private List<String> getReportedTasks(String reportId)
+    {
+        return new TaskReportMacro(reportId).getTasks().stream().map(TaskElement::getContent)
+            .collect(Collectors.toList());
+    }
+
+    private List<String> getKanbanCards()
+    {
+        return new KanbanBoardMacroPage().getKanbanMacro().getColumns().stream()
+            .flatMap(column -> column.getTaskCards().stream()).map(KanbanCard::getTask).collect(Collectors.toList());
     }
 
     private void createTaskPage(TestUtils setup, LocalDocumentReference reference, String name)
@@ -959,7 +1254,13 @@ public class TaskMacrosIT
     {
         setup.createPage(pageWithQuickActions, "").editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
-        RichTextAreaElement textArea = editor.getRichTextArea();
+        runQuickAction(editor.getRichTextArea(), command, actionName, expectedText);
+        new WYSIWYGEditPage().clickSaveAndView();
+        return setup.rest().<Page>get(pageWithQuickActions).getContent().trim();
+    }
+
+    private void runQuickAction(RichTextAreaElement textArea, String command, String actionName, String expectedText)
+    {
         textArea.sendKeys(command);
         AutocompleteDropdown quickActions = new AutocompleteDropdown();
         quickActions.waitForItemSelected(command, actionName);
@@ -967,7 +1268,5 @@ public class TaskMacrosIT
         quickActions.waitForItemSubmitted();
         // Wait for the inserted macro to be rendered.
         textArea.waitUntilTextContains(expectedText);
-        new WYSIWYGEditPage().clickSaveAndView();
-        return setup.rest().<Page>get(pageWithQuickActions).getContent().trim();
     }
 }

@@ -52,302 +52,6 @@ Example:
 {{kanbanboard selection="space" space="TaskManager"/}}</content>
   <object>
     <name>TaskManager.KanbanBoardMacro</name>
-    <number>0</number>
-    <className>XWiki.JavaScriptExtension</className>
-    <guid>95c7dae2-83dd-4870-b65b-821fdb18db32</guid>
-    <class>
-      <name>XWiki.JavaScriptExtension</name>
-      <customClass/>
-      <customMapping/>
-      <defaultViewSheet/>
-      <defaultEditSheet/>
-      <defaultWeb/>
-      <nameField/>
-      <validationScript/>
-      <cache>
-        <cache>0</cache>
-        <defaultValue>long</defaultValue>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>cache</name>
-        <number>5</number>
-        <prettyName>Caching policy</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>long|short|default|forbid</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </cache>
-      <code>
-        <contenttype>PureText</contenttype>
-        <disabled>0</disabled>
-        <editor>PureText</editor>
-        <name>code</name>
-        <number>2</number>
-        <prettyName>Code</prettyName>
-        <restricted>0</restricted>
-        <rows>20</rows>
-        <size>50</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
-      </code>
-      <name>
-        <disabled>0</disabled>
-        <name>name</name>
-        <number>1</number>
-        <prettyName>Name</prettyName>
-        <size>30</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
-      </name>
-      <parse>
-        <disabled>0</disabled>
-        <displayFormType>select</displayFormType>
-        <displayType>yesno</displayType>
-        <name>parse</name>
-        <number>4</number>
-        <prettyName>Parse content</prettyName>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
-      </parse>
-      <use>
-        <cache>0</cache>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>use</name>
-        <number>3</number>
-        <prettyName>Use this extension</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>currentPage|onDemand|always</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </use>
-    </class>
-    <property>
-      <cache>long</cache>
-    </property>
-    <property>
-      <code>require(['jquery'], function ($) {
-
-  /**
-   * Handles the fetching of the modal and the lazy loading of the css/js.
-   */
-  $(document).on('click', '.space-picker-kanban-parameter', function () {
-    let URL = new XWiki.Document('SpacePicker', 'TaskManager').getURL('get');
-    $.get(URL)
-      .done(function (data) {
-        $('body').append(`&lt;div class='spacePickerKnbModal'&gt; ${data} &lt;/div&gt;`);
-        $('.kanbanSpacePicker').modal('show');
-        // Initialize UI elements that are lazy loaded.
-        $(document).trigger('xwiki:dom:updated', { 'elements': $('.spacePickerKnbModal').toArray()});
-      })
-      .fail(function(){
-        console.error('Failed to retrieve the space picker modal');
-      });
-  })
-
-  $(document).on('show.bs.modal', '.kanbanSpacePicker', function () {
-    $('.modal.macro-editor-modal.in').hide();
-  })
-
-  $(document).on('hidden.bs.modal', '.kanbanSpacePicker', function () {
-    $('.modal.macro-editor-modal.in').show();
-    // We remove the modal from the page
-    $('.spacePickerKnbModal').remove();
-  })
-  /**
-   * Handles the select button of the modal. If a space is selected it will return it's reference otherwise it will
-   * return an empty string.
-   */
-  $(document).on('click', '.kanbanSpaceSelector', function () {
-    // We remove the modal again
-    selectedSpace = $('.xtree .jstree-clicked:last').attr('id');
-    //Root element and we need to replace with an empty string so we can select all the tasks.
-    if (selectedSpace === 'wiki:xwiki_anchor' || selectedSpace === 'document:xwiki:Main.WebHome_anchor') {
-      selectedSpace = "";
-    }
-    else {
-      selectedSpace = selectedSpace.replace('space:xwiki:', "").replace("_anchor", "");
-
-    }
-    $('.space-picker-kanban-parameter').val(selectedSpace);
-    $('.kanbanSpacePicker').modal('hide');
-    $('.modal.macro-editor-modal.in').show();
-  })
-});
-</code>
-    </property>
-    <property>
-      <name/>
-    </property>
-    <property>
-      <parse/>
-    </property>
-    <property>
-      <use/>
-    </property>
-  </object>
-  <object>
-    <name>TaskManager.KanbanBoardMacro</name>
-    <number>0</number>
-    <className>XWiki.StyleSheetExtension</className>
-    <guid>7454fc45-d7b0-4d46-aa17-5fd6662a49e9</guid>
-    <class>
-      <name>XWiki.StyleSheetExtension</name>
-      <customClass/>
-      <customMapping/>
-      <defaultViewSheet/>
-      <defaultEditSheet/>
-      <defaultWeb/>
-      <nameField/>
-      <validationScript/>
-      <cache>
-        <cache>0</cache>
-        <defaultValue>long</defaultValue>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>cache</name>
-        <number>5</number>
-        <prettyName>Caching policy</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>long|short|default|forbid</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </cache>
-      <code>
-        <contenttype>PureText</contenttype>
-        <disabled>0</disabled>
-        <editor>PureText</editor>
-        <name>code</name>
-        <number>2</number>
-        <prettyName>Code</prettyName>
-        <restricted>0</restricted>
-        <rows>20</rows>
-        <size>50</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
-      </code>
-      <contentType>
-        <cache>0</cache>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>contentType</name>
-        <number>6</number>
-        <prettyName>Content Type</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>CSS|LESS</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </contentType>
-      <name>
-        <disabled>0</disabled>
-        <name>name</name>
-        <number>1</number>
-        <prettyName>Name</prettyName>
-        <size>30</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
-      </name>
-      <parse>
-        <disabled>0</disabled>
-        <displayFormType>select</displayFormType>
-        <displayType>yesno</displayType>
-        <name>parse</name>
-        <number>4</number>
-        <prettyName>Parse content</prettyName>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
-      </parse>
-      <use>
-        <cache>0</cache>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>use</name>
-        <number>3</number>
-        <prettyName>Use this extension</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>currentPage|onDemand|always</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </use>
-    </class>
-    <property>
-      <cache>long</cache>
-    </property>
-    <property>
-      <code>#set($slate = 'Late')
-#set($slatecolor = '#FF0000')
-#set($stodo = 'ToDo')
-#set($stodocolor = '#2173AF')
-#set($sinprogress = 'InProgress')
-#set($sinprogresscolor = 'green')
-#set($sdone = 'Done')
-#set($sdonecolor = 'gray')
-.kanban-board .panel .panel-title {
-  font-size: 120%;
-  font-weight: 700;
-}
-.kanban-board .panel .panel-body {
-  background: #FCFCFC;
-}
-.kanban-board .task-card-status-${slate} .panel .panel-title {
-  color: ${slatecolor};
-}
-.kanban-board .task-card-status-${stodo} .panel .panel-title {
-  color: ${stodocolor};
-}
-.kanban-board .task-card-status-${sinprogress} .panel .panel-title {
-  color: ${sinprogresscolor};
-}
-.kanban-board .task-card-status-${sdone} .panel .panel-title {
-  color: ${sdonecolor};
-}
-</code>
-    </property>
-    <property>
-      <contentType/>
-    </property>
-    <property>
-      <name>Kanban board style</name>
-    </property>
-    <property>
-      <parse>1</parse>
-    </property>
-    <property>
-      <use>onDemand</use>
-    </property>
-  </object>
-  <object>
-    <name>TaskManager.KanbanBoardMacro</name>
     <number>1</number>
     <className>XWiki.WikiMacroClass</className>
     <guid>bb4db0ec-5337-4ca7-8ae6-a2d210c853bf</guid>
@@ -561,13 +265,14 @@ Example:
       <async_enabled/>
     </property>
     <property>
-      <code>{{include reference="TaskManager.TaskQueryMacros" /}}
-
-{{velocity}}
-#set($discard = $xwiki.ssx.use('TaskManager.KanbanBoardMacro'))
+      <code>{{velocity output="false"}}
+#template('taskQuery_macros.vm')
+#set ($discard = $xwiki.linkx.use($services.webjars.url('com.xwiki.task:application-task-webjar', 'kanbanBoard.less', {'evaluate': true}),
+  {'type': 'text/css', 'rel': 'stylesheet'}))
 ## The xwql variable is used by the awmkanban macro called from this one. It starts with the constraint shared by all
 ## the task queries. Note that awmkanban doesn't apply the 'hidden' query filter, so inline tasks are displayed.
-#set ($xwql = $taskQueryBaseConstraint)
+#getTaskTypeConstraint($xcontext.macro.params.taskType 'obj.owner' 'typeConstraint')
+#set ($xwql = "$taskQueryBaseConstraint $typeConstraint")
 #set($user = "$!{xcontext.macro.params.user}")
 #set ($columnWidth = "$!{xcontext.macro.params.columnWidth}")
 #set ($colors = "$!{xcontext.macro.params.colors}")
@@ -602,6 +307,9 @@ Example:
 #set ($columns = "$!{xcontext.macro.params.columns}")
 #set ($order = "$!{xcontext.macro.params.order}")
 #set ($limit = "$!{xcontext.macro.params.limit}")
+{{/velocity}}
+
+{{velocity}}
 {{awmkanban
   className="TaskManager.TaskManagerClass"
   category="status"
@@ -1096,7 +804,7 @@ Example:
       <name>colors</name>
     </property>
     <property>
-      <type/>
+      <type>com.xwiki.task.KanbanColumnColors</type>
     </property>
   </object>
   <object>
@@ -1367,6 +1075,96 @@ Example:
     </property>
     <property>
       <type>com.xpn.xwiki.objects.classes.NumberClass</type>
+    </property>
+  </object>
+  <object>
+    <name>TaskManager.KanbanBoardMacro</name>
+    <number>10</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>4da2505d-d500-49dc-93c4-fd4b8c3a4e87</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <restricted>0</restricted>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <cache>0</cache>
+        <defaultValue>Unknown</defaultValue>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>allowed</freeText>
+        <largeStorage>1</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>type</name>
+        <number>5</number>
+        <picker>1</picker>
+        <prettyName>Parameter type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Unknown|Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue/>
+    </property>
+    <property>
+      <description>Show only the tasks of this type: standalone tasks, inline tasks (created with the task macro) or both. When empty, the type set in the Task Manager administration is used.</description>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>taskType</name>
+    </property>
+    <property>
+      <type>com.xwiki.task.TaskType</type>
     </property>
   </object>
 </xwikidoc>

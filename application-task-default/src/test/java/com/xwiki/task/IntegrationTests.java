@@ -39,16 +39,19 @@ import org.xwiki.security.authorization.Right;
 import org.xwiki.skinx.SkinExtension;
 import org.xwiki.test.annotation.AllComponents;
 import org.xwiki.test.mockito.MockitoComponentManager;
+import org.xwiki.webjars.script.WebJarsScriptService;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xwiki.date.internal.StorageDateFormatHistory;
 import com.xwiki.date.script.DateScriptService;
+import com.xwiki.task.internal.TaskJavaScriptResources;
 import com.xwiki.task.internal.TaskReferenceUtils;
 import com.xwiki.task.model.Task;
 import com.xwiki.task.script.TaskScriptService;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -65,8 +68,9 @@ public class IntegrationTests
     @RenderingTestSuite.Initialized
     public void initialize(MockitoComponentManager componentManager) throws Exception
     {
-        componentManager.registerMockComponent(SkinExtension.class, "ssx");
-        componentManager.registerMockComponent(SkinExtension.class, "jsx");
+        componentManager.registerMockComponent(SkinExtension.class, "linkx");
+        componentManager.registerMockComponent(TaskJavaScriptResources.class);
+        componentManager.registerComponent(ScriptService.class, "webjars", mock(WebJarsScriptService.class));
         ConfigurationSource taskCfgSc =
             componentManager.registerMockComponent(ConfigurationSource.class, "taskmanager");
         when(taskCfgSc.getProperty("isIdDisplayed", true)).thenReturn(true);
@@ -127,6 +131,20 @@ public class IntegrationTests
 
         Task task3 = new Task();
         task3.setReference(ref3);
+
+        DocumentReference ref4 = new DocumentReference("xwiki", "Sandbox", "Task4");
+        when(taskReferenceUtils.resolve("Sandbox.Task4", null)).thenReturn(ref4);
+        when(taskReferenceUtils.serializeAsDocumentReference(eq(ref4), any())).thenReturn("Sandbox.Task4");
+        Task task4 = new Task();
+        task4.setReference(ref4);
+        task4.setDescription("{{restrictedModeProbe/}}");
+        task4.setNumber(4);
+        task4.setStatus(Task.STATUS_IN_PROGRESS);
+        task4.setReporter(user);
+        when(taskManager.getTask(4)).thenReturn(task4);
+        when(taskManager.getTask((EntityReference) ref4)).thenReturn(task4);
+        when(authorizationManager.hasAccess(Right.VIEW, ref4)).thenReturn(true);
+        componentManager.registerComponent(RestrictedModeProbeMacro.class);
 
         when(taskManager.getTask(3)).thenReturn(task3);
         when(taskManager.getTask(2)).thenReturn(task2);

@@ -51,7 +51,7 @@
   {{include reference="TaskManager.AdministrationAddStatus"/}}
   == $services.localization.render('TaskManager.adminitration.addSeverity') ==
   {{include reference="TaskManager.AdministrationAddSeverity"/}}
-  == $services.localization.render('TaskManager.adminitration.templateList') ==
+  == $services.localization.render('TaskManager.administration.templates') ==
   {{include reference="TaskManager.TaskTemplateList"/}}
   == $services.localization.render('TaskManager.adminitration.incompleteTasks') ==
   {{include reference="TaskManager.AdministrationIncompleteTasks"/}}
@@ -127,6 +127,31 @@
         <valueField/>
         <classType>com.xpn.xwiki.objects.classes.DBListClass</classType>
       </defaultInlineStatus>
+      <displayedTaskType>
+        <cache>0</cache>
+        <customDisplay/>
+        <defaultValue>all</defaultValue>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <hint/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>displayedTaskType</name>
+        <number>4</number>
+        <picker>0</picker>
+        <prettyName>displayedTaskType</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <sort>none</sort>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <values>all|standalone|inline</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </displayedTaskType>
       <isIdDisplayed>
         <customDisplay/>
         <defaultValue>1</defaultValue>
@@ -163,6 +188,9 @@
     </class>
     <property>
       <defaultInlineStatus>InProgress</defaultInlineStatus>
+    </property>
+    <property>
+      <displayedTaskType>all</displayedTaskType>
     </property>
     <property>
       <isIdDisplayed/>
@@ -430,6 +458,89 @@
     </property>
     <property>
       <sectionOrder/>
+    </property>
+  </object>
+  <object>
+    <name>TaskManager.Administration</name>
+    <number>0</number>
+    <className>XWiki.XWikiRights</className>
+    <guid>00cc9bdb-c12a-4371-927c-2484506c1792</guid>
+    <class>
+      <name>XWiki.XWikiRights</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <allow>
+        <defaultValue>1</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>allow</displayType>
+        <name>allow</name>
+        <number>4</number>
+        <prettyName>Allow/Deny</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </allow>
+      <groups>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <multiSelect>1</multiSelect>
+        <name>groups</name>
+        <number>1</number>
+        <picker>1</picker>
+        <prettyName>Groups</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.GroupsClass</classType>
+      </groups>
+      <levels>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <multiSelect>1</multiSelect>
+        <name>levels</name>
+        <number>2</number>
+        <prettyName>Levels</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <size>3</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.LevelsClass</classType>
+      </levels>
+      <users>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <multiSelect>1</multiSelect>
+        <name>users</name>
+        <number>3</number>
+        <picker>1</picker>
+        <prettyName>Users</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.UsersClass</classType>
+      </users>
+    </class>
+    <property>
+      <allow>1</allow>
+    </property>
+    <property>
+      <groups>XWiki.XWikiAdminGroup</groups>
+    </property>
+    <property>
+      <levels>edit</levels>
+    </property>
+    <property>
+      <users/>
     </property>
   </object>
 </xwikidoc>

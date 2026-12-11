@@ -36,9 +36,7 @@
   <minorEdit>false</minorEdit>
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
-  <content>{{include reference="TaskManager.TaskQueryMacros" /}}
-
-{{velocity output="false"}}
+  <content>{{velocity output="false"}}
 #macro (putOrDefault $map $propertyName $value $default1)
   #if ($value)
     #set ($discard = $map.put($propertyName, $value))
@@ -58,6 +56,7 @@
   #set ($discard = $return.put('csvReturn', $newArray))
 #end
 {{/velocity}}{{velocity wiki="false"}}
+#template('taskQuery_macros.vm')
 ##
 ## This page prepares and returns the JSON of tasks used in the frappe-gantt library, in the taskgantt macro.
 ## Parameters are the same as taskgantt macro, with an optional 'taskId'.
@@ -91,13 +90,15 @@
       #csvToArray($request.assignees $assignees)
       #set ($assignees = $assignees['csvReturn'])
       #set ($assigneeQuery = '')
+      #set ($index = 0)
       #foreach ($assignee in $assignees)
         #if ($assigneeQuery.length() &gt; 0)
           #set ($assigneeQuery = "$assigneeQuery OR")
         #end
         ## The task contains at least one of the specified users.
-        #set ($assigneeQuery = "$assigneeQuery task.assignee LIKE '%$escapetool.sql($assignee),%'" +
-          " OR task.assignee LIKE '%$escapetool.sql($assignee)'")
+        #set ($assigneeQuery = "$assigneeQuery task.assignee LIKE :assigneeInList${index}" +
+          " OR task.assignee LIKE :assigneeLast${index}")
+        #set ($index = $index + 1)
       #end
       #set ($query = "$query AND ($assigneeQuery)")
     #end
@@ -138,6 +139,8 @@
     #else
       #set ($maxTasks = 50)
     #end
+    #getTaskTypeConstraint($request.taskType 'task.owner' 'typeConstraint')
+    #set ($query = "$query $typeConstraint")
     ## Sort the tasks by project and name to ensure a stable order.
     #set ($query = $query + ' order by UPPER(task.project), task.project, UPPER(task.name), task.name')
     #createTaskQuery($query 'query')
@@ -148,6 +151,15 @@
       #foreach ($space in $spaces)
         #set ($space = $space + '.%')
         #set ($query = $query.bindValue("spaces${index}", $space))
+        #set ($index = $index + 1)
+      #end
+    #end
+    #if ($assignees)
+      #set ($index = 0)
+      #foreach ($assignee in $assignees)
+        ## The assignee is matched literally, its characters having no special meaning in the LIKE pattern.
+        #set ($query = $query.bindValue("assigneeInList${index}").anyChars().literal("${assignee},").anyChars().query())
+        #set ($query = $query.bindValue("assigneeLast${index}").anyChars().literal($assignee).query())
         #set ($index = $index + 1)
       #end
     #end
